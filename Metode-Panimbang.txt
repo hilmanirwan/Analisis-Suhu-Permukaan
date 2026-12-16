@@ -1,0 +1,101 @@
+PANIMBANG | ANALISIS VEGETASI DAN SUHU PERMUKAAN LAHAN
+Kabupaten Pandeglang • 2022 dan 2026 • Google Earth Engine
+
+Tujuan
+Bandingkan indeks vegetasi (NDVI) dan suhu permukaan lahan (LST) pada dua periode.
+Ukur luas per kelas dan uji hubungan kedua variabel pada piksel yang sama.
+
+Bahan
+- Skrip scripts/panimbang.js dan akses ke https://code.earthengine.google.com/
+- Batas Kecamatan Panimbang tahun 2024 atau batas wilayah latihan.
+- Citra Landsat 8 Collection 2 Level 2. Skrip memanggil koleksi
+LANDSAT/LC08/C02/T1_L2 secara langsung.
+
+1. Tentukan wilayah
+Satukan file .shp, .shx, .dbf dan .prj dengan nama dasar yang sama ke dalam ZIP.
+Unggah sebagai aset tabel dan impor dengan nama batasPanimbang. Bila menggambar
+poligon bernama geometry, ganti baris definisi AOI menjadi
+var AOI = geometry;
+
+2. Atur periode dan komposit
+Salin isi skrip ke editor. Periksa pemanggilan getComposite untuk L22 dan L26.
+Lampiran menggunakan 1 Januari 2022 hingga sebelum 31 Desember 2022, lalu 1 Januari
+2026 hingga sebelum 30 Juni 2026. Tanggal akhir tidak ikut dihitung.
+
+Biarkan duaCitra bernilai false untuk mengikuti Lampiran 1. Skrip menutupi piksel
+awan, bayangan awan dan cirrus melalui QA_PIXEL, lalu mengambil median tiap kanal
+dalam batas wilayah. Ubah duaCitra menjadi true untuk mencoba dua citra dengan
+tutupan awan terendah menurut Bab III.
+
+Untuk latihan dengan periode sebanding, gunakan 1 Januari hingga sebelum 1 Juli di
+masing-masing tahun. Simpan hasil sebagai skenario terpisah karena durasinya berbeda
+dari lampiran.
+
+3. Jalankan dan cek cakupan
+Klik Run. Buka Console untuk melihat jumlah citra tiap periode. Jika nol, periksa
+tanggal dan posisi batas. Aktifkan layer bergantian di Layers. Jika ada bagian
+kosong pada salah satu tahun, bedakan piksel tanpa data dari kelas suhu rendah.
+Gunakan cakupan valid yang sama bila membandingkan luas.
+
+4. Baca indeks vegetasi
+NDVI = (inframerah dekat - merah) / (inframerah dekat + merah).
+Skrip memakai SR_B5 dan SR_B4. Nilai tepat pada batas masuk kelas berikutnya.
+
+Kelas    NDVI                 LST dalam derajat Celsius
+1        di bawah 0,15        di bawah 20
+2        0,15 sampai <0,25    20 sampai <25
+3        0,25 sampai <0,35    25 sampai <30
+4        0,35 sampai <0,45    30 sampai <35
+5        0,45 ke atas         35 ke atas
+
+5. Telusuri perhitungan suhu dalam lampiran
+Skrip menghitung minimum dan maksimum NDVI di wilayah tiap periode, lalu memakai
+persamaan berikut.
+Pv = ((NDVI - NDVImin) / (NDVImax - NDVImin))²
+Emisivitas = 0,004 × Pv + 0,986
+T = ST_B10 × 0,00341802 + 149
+LST lampiran = T / (1 + (0,000010895 × T / 0,01438) × ln(emisivitas)) - 273,15
+Jika minimum dan maksimum sama, hentikan perhitungan dan periksa wilayah sampel.
+
+Catatan penting untuk penerapan baru
+Kode mengikuti Lampiran 1 agar langkah penelitian dapat ditelusuri. Untuk analisis
+baru dengan produk Level 2, hitung reflektansi tiap kanal optik dari nilai digital ×
+0,0000275 - 0,2 sebelum menghitung NDVI. ST_B10 sudah memuat suhu permukaan. Gunakan
+T - 273,15 untuk memperoleh Celsius tanpa mengoreksi emisivitas kembali. Simpan
+versi ini terpisah dan hitung ulang semua statistik. Jangan menggabungkan hasil dua
+pendekatan dalam satu perbandingan.
+
+6. Bandingkan luas dan suhu
+Baca luas kelas dalam hektare dari tabel NDVI dan LST. Bagi luas suatu kelas dengan
+jumlah luas valid kelima kelas lalu kalikan 100. Untuk perubahan suhu, kurangi LST
+2026 dengan LST 2022 pada piksel yang sama.
+
+Contoh dari laporan
+Rata-rata 35,15 °C dikurangi 33,63 °C menghasilkan kenaikan 1,52 °C. Ini perbedaan
+dua periode pengamatan dengan cakupan bulan berbeda. Periksa pengaruh musim sebelum
+menafsirkan tren.
+
+7. Periksa korelasi
+Skrip menargetkan 5.000 piksel untuk korelasi Pearson dan 2.000 untuk diagram pencar
+pada skala 30 m dengan seed 1. Catat jumlah sampel valid n dan koefisien r. Nilai r
+negatif berarti piksel dengan NDVI lebih tinggi cenderung lebih sejuk.
+
+Untuk n > 2 dan |r| < 1, hitung t = r × akar((n - 2) / (1 - r²)). Skrip
+membandingkan |t| dengan 1,96 sebagai pendekatan dua arah untuk sampel besar. Piksel
+berdekatan dapat saling berkaitan. Tafsirkan signifikansi dengan hati-hati dan
+hindari kesimpulan sebab-akibat.
+
+8. Ekspor dan periksa hasil
+Di Tasks, jalankan ekspor yang diperlukan. Periksa folder LST di Google Drive. Jika
+semua ekspor selesai, tersedia empat raster dan empat CSV.
+- Raster LST dan kelas NDVI untuk masing-masing periode.
+- CSV statistik suhu, luas kelas NDVI, luas kelas LST dan hasil uji korelasi.
+
+Buka raster di aplikasi GIS. Samakan palet warna dan batas kelas antartahun. Periksa
+bahwa luas total kelima kelas sesuai dengan cakupan valid. Catat periode, pengaturan
+duaCitra dan perubahan rumus bersama hasil ekspor.
+
+Acuan
+Laporan akhir Panimbang, Bab III dan Lampiran 1, halaman 51–70.
+https://developers.google.com/earth-engine/datasets/catalog/LANDSAT_LC08_C02_T1_L2
+https://developers.google.com/earth-engine/apidocs/ee-imagecollection-filterdate
