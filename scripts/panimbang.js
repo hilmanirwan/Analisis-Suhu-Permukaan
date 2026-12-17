@@ -1,16 +1,16 @@
-// Panimbang | Adaptasi Lampiran 1, halaman 51–70
-// Impor batas Kecamatan Panimbang 2024 sebagai FeatureCollection bernama batasPanimbang.
-// Untuk geometri yang digambar, ganti baris AOI dengan var AOI = geometry;
-// Tanggal akhir eksklusif. Hasil dan rumus mengikuti lampiran, lihat catatan README.
-// ST_B10 sudah berupa suhu permukaan. Variabel BT mengikuti penamaan asli.
-// NDVI menggunakan nilai digital asli seperti lampiran.
-var AOI = batasPanimbang.geometry();
-var duaCitra = false; // true untuk skenario dua citra pada Bab III.
+// Panimbang | Adapted from Appendix 1, pages 51–70
+// Import the 2024 district boundary as a FeatureCollection named panimbangBoundary.
+// For a drawn polygon, replace the next assignment with var AOI = geometry;
+// End dates are exclusive. See the README for reproduction limits.
+// ST_B10 already measures surface temperature. BT follows the appendix naming.
+// NDVI uses the original digital numbers to match the appendix.
+var AOI = panimbangBoundary.geometry();
+var useTwoScenes = false; // true selects the two scenes described in Chapter III.
 //================================================
 // LAND SURFACE TEMPERATURE (LST)
 // NDVI BASED EMISSIVITY METHOD
 // LANDSAT 8 COLLECTION 2 LEVEL 2
-// NDVI: 5 KELAS | LST: 5 KELAS
+// NDVI: 5 CLASSES | LST: 5 CLASSES
 //================================================
 
 // 1. CLOUD MASK
@@ -29,8 +29,8 @@ function getComposite(start,end){
       .filterDate(start,end)
       .sort('CLOUD_COVER')
       .map(maskL8);
-  if (duaCitra) collection = collection.limit(2, 'CLOUD_COVER');
-  print('Jumlah citra sejak ' + start, collection.size());
+  if (useTwoScenes) collection = collection.limit(2, 'CLOUD_COVER');
+  print('Scene count from ' + start, collection.size());
   return collection.median().clip(AOI);
 }
 var L22 = getComposite('2022-01-01','2022-12-31');
@@ -65,12 +65,12 @@ var ndviVis = {
 };
 print('NDVI Visualization Loaded');
 
-// 3.2 NDVI CLASSIFICATION (5 KELAS)
-// Kelas 1 : -1    - 0.15
-// Kelas 2 : 0.15 - 0.25
-// Kelas 3 : 0.25 - 0.35
-// Kelas 4 : 0.35 - 0.45
-// Kelas 5 : 0.45 - 1
+// 3.2 NDVI CLASSIFICATION (5 CLASSES)
+// Class 1 : -1    - 0.15
+// Class 2 : 0.15 - 0.25
+// Class 3 : 0.25 - 0.35
+// Class 4 : 0.35 - 0.45
+// Class 5 : 0.45 - 1
 function classifyNDVI(image){
   return image.expression(
     "(b('NDVI') < 0.15) ? 1" +
@@ -191,12 +191,12 @@ var lstVis = {
 };
 print('LST Visualization Loaded');
 
-// 10. LST CLASSIFICATION (5 KELAS)
-// Kelas 1 : < 20 C
-// Kelas 2 : 20 - 25 C
-// Kelas 3 : 25 - 30 C
-// Kelas 4 : 30 - 35 C
-// Kelas 5 : > 35 C
+// 10. LST CLASSIFICATION (5 CLASSES)
+// Class 1 : < 20 C
+// Class 2 : 20 - 25 C
+// Class 3 : 25 - 30 C
+// Class 4 : 30 - 35 C
+// Class 5 : >= 35 C
 function classifyLST(image){
   return image.expression(
     "(b('LST') < 20) ? 1" +
@@ -337,7 +337,7 @@ Export.image.toDrive({
   maxPixels: 1e13
 });
 
-// 16. EXPORT STATISTIK LST
+// 16. EXPORT LST STATISTICS
 Export.table.toDrive({
   collection: statTable,
   description: 'LST_Statistics_2022_2026',
@@ -345,7 +345,7 @@ Export.table.toDrive({
   fileFormat: 'CSV'
 });
 
-// 17. LST AREA (HA) - 5 KELAS
+// 17. LST AREA (HA) - 5 CLASSES
 function areaLST(image, classValue){
   var area = ee.Image.pixelArea().divide(10000)
     .updateMask(image.eq(classValue))
@@ -358,7 +358,7 @@ function areaLST(image, classValue){
   return ee.Number(area.get('area'));
 }
 
-// 18. NDVI AREA (HA) - 5 KELAS
+// 18. NDVI AREA (HA) - 5 CLASSES
 function areaNDVI(image, classValue){
   var area = ee.Image.pixelArea().divide(10000)
     .updateMask(image.eq(classValue))
@@ -371,39 +371,39 @@ function areaNDVI(image, classValue){
   return ee.Number(area.get('area'));
 }
 
-// 19. TABLE LST AREA (HA) - 5 KELAS
-function buatBarisLST(kelasImage, tahun){
+// 19. TABLE LST AREA (HA) - 5 CLASSES
+function makeRowLST(classImage, year){
   return ee.Feature(null,{
-    year:tahun,
-    c1:areaLST(kelasImage,1),
-    c2:areaLST(kelasImage,2),
-    c3:areaLST(kelasImage,3),
-    c4:areaLST(kelasImage,4),
-    c5:areaLST(kelasImage,5)
+    year:year,
+    c1:areaLST(classImage,1),
+    c2:areaLST(classImage,2),
+    c3:areaLST(classImage,3),
+    c4:areaLST(classImage,4),
+    c5:areaLST(classImage,5)
   });
 }
 var lstAreaTable = ee.FeatureCollection([
-  buatBarisLST(LC22,'2022'),
-  buatBarisLST(LC26,'2026')
+  makeRowLST(LC22,'2022'),
+  makeRowLST(LC26,'2026')
 ]);
-print('LST Area Table (5 Kelas)',lstAreaTable);
+print('LST Area Table (5 classes)',lstAreaTable);
 
-// 20. TABLE NDVI AREA (HA) - 5 KELAS
-function buatBarisNDVI(kelasImage, tahun){
+// 20. TABLE NDVI AREA (HA) - 5 CLASSES
+function makeRowNDVI(classImage, year){
   return ee.Feature(null,{
-    year:tahun,
-    n1:areaNDVI(kelasImage,1),
-    n2:areaNDVI(kelasImage,2),
-    n3:areaNDVI(kelasImage,3),
-    n4:areaNDVI(kelasImage,4),
-    n5:areaNDVI(kelasImage,5)
+    year:year,
+    n1:areaNDVI(classImage,1),
+    n2:areaNDVI(classImage,2),
+    n3:areaNDVI(classImage,3),
+    n4:areaNDVI(classImage,4),
+    n5:areaNDVI(classImage,5)
   });
 }
 var ndviAreaTable = ee.FeatureCollection([
-  buatBarisNDVI(NC22,'2022'),
-  buatBarisNDVI(NC26,'2026')
+  makeRowNDVI(NC22,'2022'),
+  makeRowNDVI(NC26,'2026')
 ]);
-print('NDVI Area Table (5 Kelas)',ndviAreaTable);
+print('NDVI Area Table (5 classes)',ndviAreaTable);
 Export.table.toDrive({
   collection: ndviAreaTable,
   description: 'NDVI_Area_Table_2022_2026',
@@ -417,7 +417,7 @@ Export.table.toDrive({
   fileFormat: 'CSV'
 });
 
-// 21. CHART LST AREA (HA) - 5 KELAS
+// 21. CHART LST AREA (HA) - 5 CLASSES
 var chartArea = ui.Chart.feature.byFeature({
   features: lstAreaTable,
   xProperty: 'year',
@@ -425,7 +425,7 @@ var chartArea = ui.Chart.feature.byFeature({
 })
 .setChartType('ColumnChart')
 .setOptions({
-  title: 'LST Class Area (ha) - 5 Kelas',
+  title: 'LST Class Area (ha) - 5 classes',
   isStacked: true,
   hAxis: {title:'Year'},
   vAxis: {title:'Area (ha)'},
@@ -439,7 +439,7 @@ var chartArea = ui.Chart.feature.byFeature({
 });
 print(chartArea);
 
-// 22. CHART NDVI AREA (HA) - 5 KELAS
+// 22. CHART NDVI AREA (HA) - 5 CLASSES
 var chartAreaNDVI = ui.Chart.feature.byFeature({
   features: ndviAreaTable,
   xProperty: 'year',
@@ -447,7 +447,7 @@ var chartAreaNDVI = ui.Chart.feature.byFeature({
 })
 .setChartType('ColumnChart')
 .setOptions({
-  title: 'NDVI Class Area (ha) - 5 Kelas',
+  title: 'NDVI Class Area (ha) - 5 classes',
   isStacked: true,
   hAxis: {title:'Year'},
   vAxis: {title:'Area (ha)'},
@@ -502,82 +502,63 @@ var corrChart = ui.Chart.feature.byFeature(
 });
 print(corrChart);
 
-// 25. UJI SIGNIFIKANSI KOEFISIEN KORELASI (UJI-t)
-// H0 : tidak terdapat hubungan (korelasi) yang signifikan
-//      antara NDVI dan LST (r = 0)
-// H1 : terdapat hubungan (korelasi) yang signifikan
-//      antara NDVI dan LST (r != 0)
-//
-// Statistik uji  : t_hitung = r * sqrt(n-2) / sqrt(1-r^2)
-// Derajat bebas  : df = n - 2
-// Kriteria uji   : Jika |t_hitung| > t_tabel (alpha, df) -> H0 ditolak
-//                  (korelasi signifikan)
-//                  Untuk n besar (df > 120) & alpha 5% (2 arah),
-//                  nilai t_tabel mendekati 1.96
-//================================================
-function ujiSignifikansiKorelasi(feature){
+// 25. Two-sided correlation test. H0 assumes zero correlation.
+// t = r * sqrt(n - 2) / sqrt(1 - r²), with n - 2 degrees of freedom.
+function testCorrelation(feature){
   var r = ee.Number(feature.get('correlation'));
   var n = ee.Number(feature.get('n'));
   var df = n.subtract(2);
-  var tHitung = r.multiply(df.sqrt())
+  var tStatistic = r.multiply(df.sqrt())
       .divide(ee.Number(1).subtract(r.pow(2)).sqrt());
   return feature.set({
     df: df,
-    t_hitung: tHitung,
-    t_hitung_abs: tHitung.abs()
+    t_statistic: tStatistic,
+    t_statistic_abs: tStatistic.abs()
   });
 }
-var corrTableUji = corrTable.map(ujiSignifikansiKorelasi);
-print('Uji Signifikansi Korelasi (Uji-t)',corrTableUji);
+var testedCorrelations = corrTable.map(testCorrelation);
+print('Correlation significance test (t-test)',testedCorrelations);
 
-// 26. INTERPRETASI KEKUATAN & SIGNIFIKANSI KORELASI
-// Pedoman derajat hubungan (Sugiyono / Guilford):
-// 0.00 - 0.199  : Sangat Lemah
-// 0.20 - 0.399  : Lemah
-// 0.40 - 0.599  : Sedang
-// 0.60 - 0.799  : Kuat
-// 0.80 - 1.000  : Sangat Kuat
-//
-// t_tabel (alpha 5%, dua arah, df besar) di-set manual di bawah
-// dan bisa disesuaikan sesuai tabel-t jika df kecil.
-//================================================
-var T_TABEL = 1.96;
-function interpretasiKorelasi(feature){
+// 26. Interpret strength and significance.
+// For large samples, use 1.96 as the approximate two-sided 5% critical value.
+// Use a t critical value for the appropriate degrees of freedom for small samples.
+var T_CRITICAL = 1.96;
+function interpretCorrelation(feature){
   var r = ee.Number(feature.get('correlation'));
   var rAbs = r.abs();
-  var tHitungAbs = ee.Number(feature.get('t_hitung_abs'));
-  var kekuatan = ee.Algorithms.If(
-    rAbs.lt(0.20),'Sangat Lemah',
+  var tStatisticAbs = ee.Number(feature.get('t_statistic_abs'));
+  var strength = ee.Algorithms.If(
+    rAbs.lt(0.20),'Very weak',
     ee.Algorithms.If(
-      rAbs.lt(0.40),'Lemah',
+      rAbs.lt(0.40),'Weak',
       ee.Algorithms.If(
-        rAbs.lt(0.60),'Sedang',
+        rAbs.lt(0.60),'Moderate',
         ee.Algorithms.If(
-          rAbs.lt(0.80),'Kuat',
-          'Sangat Kuat'
+          rAbs.lt(0.80),'Strong',
+          'Very strong'
         )
       )
     )
   );
-  var arah = ee.Algorithms.If(
-    r.gte(0),'Positif','Negatif'
+  var direction = ee.Algorithms.If(
+    r.gte(0),'Positive','Negative'
   );
-  var signifikansi = ee.Algorithms.If(
-    tHitungAbs.gt(T_TABEL),
-    'Signifikan (H0 ditolak)',
-    'Tidak Signifikan (H0 diterima)'
+  var significance = ee.Algorithms.If(
+    tStatisticAbs.gt(T_CRITICAL),
+    'Significant (reject H0)',
+    'Not significant (fail to reject H0)'
   );
   return feature.set({
-    arah: arah,
-    kekuatan_hubungan: kekuatan,
-    t_tabel: T_TABEL,
-    signifikansi: signifikansi
+    direction: direction,
+    correlation_strength: strength,
+    t_critical: T_CRITICAL,
+    significance: significance
   });
 }
-var corrTableFinal = corrTableUji.map(interpretasiKorelasi);
-print('Hasil Uji Koefisien Korelasi NDVI - LST (Lengkap)',corrTableFinal);
+var corrTableFinal = testedCorrelations.map(interpretCorrelation);
+print('NDVI and LST correlation results',corrTableFinal);
 
-// 27. EXPORT TABEL UJI KORELASI
+// 27. EXPORT CORRELATION TEST RESULTS
 Export.table.toDrive({
   collection: corrTableFinal,
   description: 'NDVI_LST_Correlation_Test_2022_2026',
@@ -588,15 +569,15 @@ Export.table.toDrive({
     'n',
     'correlation',
     'df',
-    't_hitung',
-    't_tabel',
-    'arah',
-    'kekuatan_hubungan',
-    'signifikansi'
+    't_statistic',
+    't_critical',
+    'direction',
+    'correlation_strength',
+    'significance'
   ]
 });
 
-// 28. SCATTER PLOT NDVI VS LST (VISUALISASI HUBUNGAN)
+// 28. SCATTER PLOT NDVI VS LST
 function getSampleNDVI_LST(ndvi, lst){
   return ndvi.addBands(lst).sample({
     region: AOI,

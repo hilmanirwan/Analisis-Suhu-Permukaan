@@ -1,55 +1,51 @@
-# Vegetasi dan suhu permukaan lahan di Panimbang
+# Vegetation and land surface temperature in Panimbang
 
-**Kabupaten Pandeglang, Banten · 2022 dan 2026**  
-Universitas Winaya Mukti · Analis GIS · Google Earth Engine dan ArcGIS
+**Pandeglang Regency, Banten, Indonesia · 2022 and 2026**
 
-Saya membandingkan sebaran vegetasi dengan suhu permukaan lahan di Kecamatan Panimbang, termasuk kawasan sekitar KEK Tanjung Lesung. Pada dua tahun pengamatan, lokasi dengan indeks vegetasi lebih tinggi cenderung memiliki permukaan lebih sejuk.
+For my GIS research project at Universitas Winaya Mukti, I used Google Earth Engine and ArcGIS to compare vegetation and land surface temperature (LST) across Panimbang District, including the area around the Tanjung Lesung Special Economic Zone. In both observation periods, locations with higher vegetation index values tended to have cooler surfaces.
 
-[Buka skrip Google Earth Engine](scripts/panimbang.js) · [Petunjuk menjalankan](#menjalankan-skrip)
+[Earth Engine script](scripts/panimbang.js) · [Step-by-step guide](Methods-Panimbang.txt) · [Run the analysis](#run-the-analysis)
 
-## Hasil utama
+## Reported results
 
-| Indikator | 2022 | 2026 | Perubahan |
+| Indicator | 2022 | 2026 | Change |
 |---|---:|---:|---:|
-| Rata-rata suhu permukaan lahan (LST) | 33,63 °C | 35,15 °C | +1,52 °C |
-| Proporsi wilayah dengan LST di atas 35 °C | 33,9% | 50,3% | +16,4 poin persentase |
-| Korelasi Pearson antara NDVI dan LST | −0,605 | −0,695 | Hubungan negatif menguat |
+| Mean land surface temperature | 33.63 °C | 35.15 °C | +1.52 °C |
+| Share of the study area above 35 °C | 33.9% | 50.3% | +16.4 percentage points |
+| Pearson correlation between NDVI and LST | −0.605 | −0.695 | Stronger negative association |
 
-Dalam periode pengamatan 2026, lebih dari separuh wilayah pengamatan memiliki suhu permukaan di atas 35 °C. Luas lahan tanpa vegetasi bertambah **186,11 ha** dibandingkan dengan 2022.
+The area without vegetation increased by **186.11 ha**. In the 2026 observation period, more than half the study area exceeded 35 °C. The periods cover different months, so seasonal effects may explain part of the difference. Satellite observations measure surface temperature. Air temperature can differ.
 
-## Peta dan hubungan antarvariabel
+## Maps and scatterplots
 
-Klik gambar untuk melihat detail setiap tahun.
+Open an image for a closer look. In the original map legends, *sangat rendah*, *rendah*, *sedang*, *tinggi* and *sangat tinggi* mean very low, low, moderate, high and very high. On vegetation maps, greener areas indicate denser vegetation.
 
-| Suhu permukaan · 2022 | Suhu permukaan · 2026 |
+| 2022 | 2026 |
 |---|---|
-| [![LST 2022](assets/lst-2022.png)](assets/lst-2022.png) | [![LST 2026](assets/lst-2026.png)](assets/lst-2026.png) |
-| **Indeks vegetasi · 2022** | **Indeks vegetasi · 2026** |
-| [![NDVI 2022](assets/ndvi-2022.png)](assets/ndvi-2022.png) | [![NDVI 2026](assets/ndvi-2026.png)](assets/ndvi-2026.png) |
-| **Hubungan NDVI dan LST · 2022** | **Hubungan NDVI dan LST · 2026** |
-| [![Diagram pencar 2022](assets/scatterplot-2022.png)](assets/scatterplot-2022.png) | [![Diagram pencar 2026](assets/scatterplot-2026.png)](assets/scatterplot-2026.png) |
+| **Land surface temperature** | **Land surface temperature** |
+| [![Surface temperature in 2022](assets/lst-2022.png)](assets/lst-2022.png) | [![Surface temperature in 2026](assets/lst-2026.png)](assets/lst-2026.png) |
+| **Vegetation index** | **Vegetation index** |
+| [![NDVI in 2022](assets/ndvi-2022.png)](assets/ndvi-2022.png) | [![NDVI in 2026](assets/ndvi-2026.png)](assets/ndvi-2026.png) |
+| **NDVI versus LST** | **NDVI versus LST** |
+| [![Scatterplot for 2022](assets/scatterplot-2022.png)](assets/scatterplot-2022.png) | [![Scatterplot for 2026](assets/scatterplot-2026.png)](assets/scatterplot-2026.png) |
 
-## Alur metode pengerjaan
+## Methods
 
-[Baca panduan langkah demi langkah (.txt)](Metode-Panimbang.txt)
+1. I clipped Landsat 8 Collection 2 Level 2 composites to the district boundary after masking clouds, cirrus and cloud shadows.
+2. I calculated the normalized difference vegetation index (NDVI) from near-infrared and red bands and estimated LST using the emissivity procedure in the report.
+3. I mapped each variable in five classes and tested their association using Pearson correlation and a two-sided t-test. The correlation alone cannot establish causation.
 
-1. Saya membatasi area analisis sesuai batas administrasi Kecamatan Panimbang dan mengolah citra Landsat Collection 2 Level 2 di Google Earth Engine.
-2. Saya menghitung indeks vegetasi (NDVI) dari kanal inframerah dekat dan merah, lalu mengestimasi suhu permukaan (LST) dengan memperhitungkan emisivitas permukaan.
-3. Saya memetakan masing-masing variabel dalam lima kelas serta menguji hubungan keduanya dengan korelasi Pearson dan uji t.
+## Run the analysis
 
-**Batas interpretasi** · LST mengukur suhu permukaan tanah dan objek yang tertangkap satelit. Suhu udara bisa berbeda. Perbandingan dua tahun ini menunjukkan hubungan statistik dan belum cukup untuk menetapkan penyebab perubahan suhu.
+1. Upload the 2024 Panimbang boundary to [Earth Engine](https://code.earthengine.google.com/) as a table asset. For a shapefile, package the .shp, .shx, .dbf and .prj files in one ZIP.
+2. Import the asset as `panimbangBoundary`. Paste [panimbang.js](scripts/panimbang.js) into the editor and choose **Run**.
+3. Inspect the map and check scene counts, statistics and charts in **Console**. Start exports under **Tasks**. The script writes rasters and CSV tables to the `LST` folder in Google Drive.
 
-## Menjalankan skrip
+## Reproduction notes
 
-1. Unggah batas Kecamatan Panimbang tahun 2024 ke [Earth Engine](https://code.earthengine.google.com/) sebagai aset tabel. Jika memakai shapefile, sertakan berkas .shp, .shx, .dbf, dan .prj dalam satu ZIP.
-2. Impor aset tersebut sebagai `batasPanimbang`. Salin [panimbang.js](scripts/panimbang.js) ke editor, lalu pilih **Run**.
-3. Periksa peta, jumlah citra, statistik, dan grafik di **Console**. Jalankan ekspor yang diperlukan dari **Tasks**. Skrip menyiapkan raster LST dan kelas NDVI, statistik suhu, luas kelas, serta hasil uji korelasi di folder Drive `LST`.
+The results above come from the final report. The script adapts Appendix 1, pages 51–70. The reported numbers have yet to be independently reproduced in Earth Engine.
 
-### Cara membaca hasil
-
-Tabel dan gambar di atas berasal dari laporan akhir. Skrip mengadaptasi Lampiran 1, halaman 51–70. Belum ada verifikasi ulang angka melalui Earth Engine.
-
-- **Periode** · Tabel 3.1 mencantumkan dua tahun penuh. Lampiran memakai 1 Januari hingga sebelum 31 Desember 2022 dan 1 Januari hingga sebelum 30 Juni 2026. [Earth Engine mengecualikan tanggal akhir](https://developers.google.com/earth-engine/apidocs/ee-imagecollection-filterdate). Perbedaan cakupan musim membatasi perbandingan langsung.
-- **Komposit** · Lampiran menghitung median seluruh koleksi setelah penyaringan spasial, waktu, dan masker piksel. Untuk menguji uraian Bab III, ubah `duaCitra` menjadi `true` agar hanya dua citra dengan tutupan awan terendah yang digunakan.
-- **Pengolahan kanal** · Lampiran menghitung NDVI dari nilai digital tanpa menerapkan faktor skala dan offset reflektansi. Lampiran juga memperlakukan ST_B10 sebagai suhu kecerahan sebelum koreksi emisivitas. [Katalog Landsat 8 Level 2](https://developers.google.com/earth-engine/datasets/catalog/LANDSAT_LC08_C02_T1_L2) menyatakan ST_B10 sudah berupa suhu permukaan. Koreksi tambahan dapat menggeser hasil. Skrip mempertahankan langkah ini untuk menelusuri laporan.
-- **Ambang dan sampel** · Angka tabel mengikuti istilah laporan (>35 °C). Kode memasukkan tepat 35 °C ke kelas tertinggi. Korelasi menargetkan 5.000 piksel dan diagram pencar 2.000 piksel dengan seed 1. Uji dua arah memakai pendekatan nilai kritis 1,96 untuk sampel besar.
+- **Dates.** Table 3.1 lists two full years. The appendix uses January 1 through December 30, 2022, and January 1 through June 29, 2026. [Earth Engine excludes the end date](https://developers.google.com/earth-engine/apidocs/ee-imagecollection-filterdate).
+- **Composites.** The appendix uses the median of all matching scenes after pixel masking. Set `useTwoScenes` to `true` to test the two least cloudy scenes described in Chapter III.
+- **Band processing.** The appendix uses raw digital numbers for NDVI and treats ST_B10 as brightness temperature before applying an emissivity adjustment. The [Landsat 8 catalog](https://developers.google.com/earth-engine/datasets/catalog/LANDSAT_LC08_C02_T1_L2) identifies ST_B10 as surface temperature. The extra correction may shift estimates. The script preserves the appendix calculation for comparison. The guide explains how to process a new study.
+- **Thresholds and samples.** The report says above 35 °C. The script includes exactly 35 °C in the highest class. It targets 5,000 pixels for correlation and 2,000 for each scatterplot, with seed 1. The large-sample critical value is 1.96.

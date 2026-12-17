@@ -1,0 +1,95 @@
+PANIMBANG | VEGETATION AND LAND SURFACE TEMPERATURE
+Pandeglang Regency, Indonesia | 2022 and 2026 | Google Earth Engine
+
+Purpose
+Compare vegetation density and land surface temperature (LST) across two periods.
+Measure area by class and test the association of both variables at paired pixels.
+
+Inputs
+- scripts/panimbang.js and access to https://code.earthengine.google.com/
+- The 2024 Panimbang District boundary or a practice area.
+- Landsat 8 Collection 2 Level 2 imagery. The script loads the collection
+  LANDSAT/LC08/C02/T1_L2 directly.
+
+1. Define the area of interest
+Zip the .shp, .shx, .dbf and .prj files with matching base names. Upload the ZIP
+as a table asset and import it as panimbangBoundary. If you draw a polygon named
+geometry instead, replace the AOI definition with the following line.
+var AOI = geometry;
+
+2. Select dates and scenes
+Paste the script into the editor. Check the two getComposite calls for L22 and
+L26. The appendix starts on January 1 in both years. The exclusive end dates
+are December 31, 2022, and June 30, 2026.
+
+Leave useTwoScenes set to false to follow Appendix 1. The script masks clouds,
+cirrus and cloud shadows with QA_PIXEL and calculates the median of each band.
+Set useTwoScenes to true to test the two least cloudy scenes from Chapter III.
+
+For a matched seasonal comparison, try January 1 to July 1 (exclusive) for both
+years. Save this experiment separately because the reporting periods differ.
+
+3. Run and check coverage
+Choose Run. Check scene counts in Console. For an empty collection, verify the
+dates and location. Toggle layers in the map. Missing pixels should remain
+distinct from low-temperature pixels. Use the same valid footprint in both
+periods for direct area comparisons.
+
+4. Interpret the normalized difference vegetation index (NDVI)
+NDVI = (near infrared - red) / (near infrared + red)
+The script uses SR_B5 and SR_B4. Each lower threshold belongs to the next class.
+
+Class   NDVI                  LST (degrees Celsius)
+1       below 0.15            below 20
+2       0.15 to <0.25         20 to <25
+3       0.25 to <0.35         25 to <30
+4       0.35 to <0.45         30 to <35
+5       0.45 and above        35 and above
+
+5. Trace the appendix calculation
+For each period, find the minimum and maximum NDVI within the study area.
+Pv = ((NDVI - NDVImin) / (NDVImax - NDVImin))²
+Emissivity = 0.004 x Pv + 0.986
+T = ST_B10 x 0.00341802 + 149
+Appendix LST = T / (1 + (0.000010895 x T / 0.01438) x ln(emissivity)) - 273.15
+If the NDVI range is zero, stop and check the input pixels.
+
+For a new Level 2 study
+The provided code preserves the appendix for comparison. For new work, scale
+each optical band as digital number x 0.0000275 - 0.2 before calculating NDVI.
+ST_B10 already represents surface temperature. Use T - 273.15 for Celsius
+without applying another emissivity correction. Save this version separately,
+recalculate all statistics and use one consistent method across both years.
+
+6. Compare area and temperature
+Read hectares by class from the NDVI and LST tables. Divide each class area by
+the sum of all five valid class areas and multiply by 100. For pixel-level
+temperature change, subtract the 2022 value from the 2026 value at the same site.
+
+Example from the report
+35.15 °C minus 33.63 °C gives a 1.52 °C increase in mean surface temperature.
+Check the effect of different seasonal coverage before interpreting a trend.
+
+7. Check the correlation
+The script targets 5,000 paired pixels for Pearson correlation and 2,000 for
+each scatterplot at 30 m with seed 1. Record the valid sample size n and the
+correlation r. A negative r means greener pixels tend to have cooler surfaces.
+
+For n > 2 and |r| < 1, t = r x sqrt((n - 2) / (1 - r²)).
+The script compares |t| with 1.96 for a large-sample two-sided test. Nearby
+pixels may be correlated. Treat significance cautiously and avoid causal claims.
+
+8. Export and verify outputs
+Start exports under Tasks. The LST folder in Google Drive should contain four
+rasters and four CSV files once all tasks finish.
+- LST and NDVI class rasters for each period.
+- Temperature statistics, NDVI class areas, LST class areas and correlation tests.
+
+Open the rasters in GIS software. Match the color palettes and class thresholds.
+Compare total class area with valid coverage. Record dates, useTwoScenes and
+any formula changes with the exported files.
+
+References
+Panimbang final report, Chapter III and Appendix 1, pages 51–70.
+https://developers.google.com/earth-engine/datasets/catalog/LANDSAT_LC08_C02_T1_L2
+https://developers.google.com/earth-engine/apidocs/ee-imagecollection-filterdate
